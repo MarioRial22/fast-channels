@@ -155,7 +155,7 @@ class RedisChannelLayer(BaseChannelLayer):
         channel_capacity: ChannelCapacityDict | None = None,
         symmetric_encryption_keys: SymmetricEncryptionKeys | None = None,
         random_prefix_length: int = 12,
-        serializer_format: Literal["msgpack", "json"] | str = "msgpack",
+        serializer_format: Literal["msgpack", "json", "jsonpickle"] | str = "msgpack",
     ):
         # Store basic information
         self.expiry = expiry

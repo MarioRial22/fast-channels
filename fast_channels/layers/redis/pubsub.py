@@ -72,7 +72,7 @@ class RedisPubSubChannelLayer(BaseChannelLayer):
         self,
         *args: Any,
         symmetric_encryption_keys: SymmetricEncryptionKeys | None = None,
-        serializer_format: Literal["msgpack", "json"] | str = "msgpack",
+        serializer_format: Literal["msgpack", "json", "jsonpickle"] | str = "msgpack",
         **kwargs: Any,
     ) -> None:
         """Initialize the Redis Pub/Sub channel layer.

@@ -68,6 +68,7 @@ version = "1.0.3"
 [project.optional-dependencies]
 redis = [
   "cryptography",
+  "jsonpickle",
   "msgpack",
   "redis"
 ]

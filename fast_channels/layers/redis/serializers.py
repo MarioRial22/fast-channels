@@ -201,6 +201,72 @@ else:
         from_bytes = staticmethod(msgpack.unpackb)  # pyright: ignore
 
 
+# jsonpickle is an optional dependency
+try:
+    import jsonpickle  # type: ignore[import-untyped]
+except ImportError as exc:
+
+    class JsonPickleSerializer(MissingSerializer):
+        """JsonPickle serializer that raises an exception when jsonpickle is not available."""
+
+        exception = exc
+
+else:
+
+    class JsonPickleSerializer(BaseMessageSerializer):  # type: ignore
+        """JsonPickle serializer for complex Python objects with human-readable JSON output.
+
+        JsonPickle extends standard JSON serialization to support complex Python objects
+        including custom classes, datetime objects, sets, and more. It maintains type
+        information in the JSON output, enabling perfect round-trip serialization.
+
+        Features:
+        - Serializes almost any Python object (custom classes, datetime, numpy arrays, etc.)
+        - Human-readable JSON output for debugging and inspection
+        - Preserves Python type information for accurate deserialization
+        - Uses UTF-8 encoding for consistency with JSONSerializer
+
+        Security Warning:
+            Like pickle, jsonpickle can execute arbitrary code during deserialization.
+            Only deserialize data from trusted sources. Never deserialize data that could
+            have come from untrusted sources or that could have been tampered with.
+
+        Trade-offs:
+        - Slower than MessagePack or standard JSON (roughly 2x overhead)
+        - Larger payload size than MessagePack
+        - Best for: Development, debugging, or applications needing type-rich messages
+        """
+
+        def as_bytes(self, message: Any, *args: Any, **kwargs: Any) -> bytes:
+            """Convert message to jsonpickle bytes using UTF-8 encoding.
+
+            Args:
+                message: The message to serialize.
+                *args: Additional arguments for jsonpickle.encode.
+                **kwargs: Additional keyword arguments for jsonpickle.encode.
+
+            Returns:
+                JsonPickle message as UTF-8 encoded bytes.
+            """
+            # Use keys=True to better handle dict keys that aren't strings
+            encoded: str = jsonpickle.encode(message, *args, keys=True, **kwargs)  # pyright: ignore
+            return encoded.encode("utf-8")
+
+        def from_bytes(self, message: bytes, *args: Any, **kwargs: Any) -> Any:
+            """Convert bytes back to a message using jsonpickle.
+
+            Args:
+                message: The bytes to convert.
+                *args: Additional arguments for jsonpickle.decode.
+                **kwargs: Additional keyword arguments for jsonpickle.decode.
+
+            Returns:
+                The decoded message.
+            """
+            # Use keys=True to better handle dict keys that aren't strings
+            return jsonpickle.decode(message, *args, keys=True, **kwargs)  # pyright: ignore
+
+
 class SerializersRegistry:
     """
     Serializers registry inspired by that of ``django.core.serializers``.
@@ -255,3 +321,4 @@ class SerializersRegistry:
 registry = SerializersRegistry()
 registry.register_serializer("json", JSONSerializer)
 registry.register_serializer("msgpack", MsgPackSerializer)  # type: ignore[type-abstract]
+registry.register_serializer("jsonpickle", JsonPickleSerializer)  # type: ignore[type-abstract]

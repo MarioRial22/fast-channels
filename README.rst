@@ -68,7 +68,14 @@ Installation
 .. code-block:: bash
 
     # For Redis channel layer support (recommended for production)
+    # Includes: redis, msgpack, cryptography, and jsonpickle
     pip install fast-channels[redis]
+
+**Note:** The ``redis`` extra includes support for multiple serializers:
+
+- **msgpack** (default): Fast, compact binary serialization
+- **json**: Standard JSON for simple data structures  
+- **jsonpickle**: Extended JSON supporting complex Python objects (datetime, sets, custom classes)
 
 **Note:** Additional channel layer backends (such as Kafka) may be supported in future releases.
 
@@ -221,6 +228,7 @@ Channel Layer Backends
             prefix="app_queue",
             capacity=1500,
             expiry=3600,  # 1 hour
+            serializer_format="msgpack"  # default: msgpack, json, or jsonpickle
         ))
 
         # Redis Pub/Sub for real-time chat

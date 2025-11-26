@@ -203,6 +203,107 @@ High Availability with Redis Sentinel
         )
     )
 
+Choosing a Serializer
+~~~~~~~~~~~~~~~~~~~~~
+
+Redis channel layers support three serialization formats. Choose based on your needs:
+
+**msgpack (Default - Recommended for Production)**
+
+.. code-block:: python
+
+    register_channel_layer(
+        "default",
+        RedisChannelLayer(
+            hosts=[redis_url],
+            serializer_format="msgpack"  # or omit for default
+        )
+    )
+
+- **Pros**: Fast, compact binary format (~30% smaller than JSON), best performance
+- **Cons**: Binary (not human-readable), requires msgpack library
+- **Best for**: Production applications, high-throughput systems
+- **Install**: ``pip install fast-channels[redis]`` (includes msgpack)
+
+**json (Simple, Universal)**
+
+.. code-block:: python
+
+    register_channel_layer(
+        "default",
+        RedisChannelLayer(
+            hosts=[redis_url],
+            serializer_format="json"
+        )
+    )
+
+- **Pros**: Human-readable, no extra dependencies, cross-language compatible
+- **Cons**: Limited to JSON-serializable types, larger payloads, slower than msgpack
+- **Best for**: Simple data structures, debugging without Redis CLI tools
+- **Types supported**: dict, list, str, int, float, bool, None
+
+**jsonpickle (Complex Objects, Development)**
+
+.. code-block:: python
+
+    register_channel_layer(
+        "default",
+        RedisChannelLayer(
+            hosts=[redis_url],
+            serializer_format="jsonpickle"
+        )
+    )
+
+- **Pros**: Handles complex Python objects (datetime, sets, custom classes), human-readable JSON with type info
+- **Cons**: ~2x slower than msgpack, larger payloads, security risks with untrusted data
+- **Best for**: Development, debugging, applications with complex data types
+- **Types supported**: Almost any Python object including custom classes
+- **Install**: ``pip install jsonpickle``
+
+.. warning::
+
+   **Security Notice**: jsonpickle can execute arbitrary code during deserialization,
+   similar to Python's pickle module. Only use with data from trusted sources.
+   Never deserialize messages that could come from untrusted sources or be tampered with.
+
+**Example with Complex Objects (jsonpickle)**
+
+.. code-block:: python
+
+    import datetime
+    from fast_channels.layers.redis import RedisChannelLayer
+    from fast_channels.layers import register_channel_layer
+
+    # Register layer with jsonpickle
+    register_channel_layer(
+        "dev",
+        RedisChannelLayer(
+            hosts=["redis://localhost:6379"],
+            serializer_format="jsonpickle"
+        )
+    )
+
+    # In your consumer or worker
+    from fast_channels.layers import get_channel_layer
+
+    layer = get_channel_layer("dev")
+
+    # Send messages with complex objects
+    await layer.send("notifications", {
+        "type": "notification.send",
+        "timestamp": datetime.datetime.now(),
+        "user_ids": {1, 2, 3},  # Sets are preserved
+        "metadata": {"key": "value"}
+    })
+
+**Comparison Table**
+
+- **Performance**: msgpack > json > jsonpickle
+- **Size**: msgpack < json < jsonpickle
+- **Readability**: json ≈ jsonpickle > msgpack
+- **Type Support**: jsonpickle > msgpack ≈ json
+- **Security**: json > msgpack > jsonpickle (requires trust)
+
 Sending from Background Workers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
